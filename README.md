@@ -35,19 +35,22 @@ They share credentials and account sheets, but they answer different questions, 
 
 ### Which Amazon reports each one uses
 
-| Amazon report | API | Client Performance Reports | MIS |
-|---|---|:---:|:---:|
-| Sponsored Products **advertised product** report | Ads API | ✅ | |
-| Sponsored Display **advertised product** report | Ads API | ✅ | |
-| **Business report** (sales & traffic by ASIN) | SP-API | ✅ | |
-| **Orders** report | SP-API | ✅ | ✅ |
-| **FBA inventory** report | SP-API | ✅ | |
-| **Inventory health** report | SP-API | ✅ | |
-| Sponsored Products **campaign** report | Ads API | | ✅ |
-| Sponsored Brands **campaign** report | Ads API | | ✅ |
-| Sponsored Display **campaign** report | Ads API | | ✅ |
+| Amazon report | API | Weekly client report | Daily client report | MIS |
+|---|---|:---:|:---:|:---:|
+| Sponsored Products **advertised product** report | Ads API | ✅ | ✅ | |
+| Sponsored Display **advertised product** report | Ads API | ✅ | ✅ | |
+| **Business report** (sales & traffic by ASIN) | SP-API | ✅ | | |
+| **Orders** report | SP-API | | ✅ | ✅ |
+| **FBA inventory** report | SP-API | ✅ | ✅ | |
+| **Inventory health** report | SP-API | ✅ | ✅ | |
+| Sponsored Products **campaign** report | Ads API | | | ✅ |
+| Sponsored Brands **campaign** report | Ads API | | | ✅ |
+| Sponsored Display **campaign** report | Ads API | | | ✅ |
 
-In short: the client reports are **product-level** (advertised product, business, orders and inventory reports); the MIS is **campaign-level** (SP, SB and SD campaign reports plus orders).
+In short:
+- **Weekly client report:** product reports (SP + SD advertised product), the **business report** (sessions, revenue, units) and the **inventory reports** (FBA inventory + inventory health).
+- **Daily client report:** the same product and inventory reports, but revenue and units come from the **orders report** instead of the business report.
+- **MIS:** campaign-level (SP, SB and SD campaign reports) plus orders.
 
 Google Sheets act as the **control plane** for both: adding a client, changing recipients or renaming a vendor is a sheet edit, never a code change.
 
@@ -55,15 +58,15 @@ Google Sheets act as the **control plane** for both: adding a client, changing r
 
 ## Pipeline 1: Client Performance Reports (daily + weekly)
 
-The same report logic runs on two cadences, so daily and weekly numbers always use the same definitions.
+The same report layout and metric definitions run on two cadences. The weekly report takes sales and traffic from the business report; the daily report takes sales from the orders report.
 
 ```mermaid
 flowchart LR
     subgraph SRC["Amazon reports (product level)"]
         SP["SP advertised product"]
         SD["SD advertised product"]
-        BR["Business report"]
-        OR["Orders"]
+        BR["Business report<br/>(weekly)"]
+        OR["Orders<br/>(daily)"]
         FBA["FBA inventory"]
         IH["Inventory health"]
     end
@@ -88,8 +91,7 @@ flowchart LR
 08:21  Sponsored Products advertised product report   │
 09:15  FBA inventory report                           ├─▶ Drive "Daily Data" folder
 09:15  orders report                                  │
-09:25  inventory health report                        │
-       business report (sales & traffic)             ─┘
+09:25  inventory health report                       ─┘
 11:10  collate → <account>_daily_report.xlsx
 11:30  email each client its report
 11:35  render summary image → post to the client's WhatsApp group
@@ -97,7 +99,7 @@ flowchart LR
 
 **Weekly** (last 7 days, every week):
 
-- Same six reports for the 7-day window, merged into **one row per ASIN**
+- **Product reports** (SP + SD advertised product), **business report** and **inventory reports** (FBA inventory + inventory health) for the 7-day window, merged into **one row per ASIN**
 - Three sheets per client: **ASIN** (full history), **Latest** (this week), **Category** (rolled up by product category)
 - **Week-aware updates:** re-running a week replaces it instead of adding a duplicate
 - Category tables rendered as images, sorted by ad spend, with a TOTAL row, sent to client WhatsApp groups and internal team chats

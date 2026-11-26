@@ -8,7 +8,7 @@ All times UTC. All figures below are **illustrative examples**, not client data.
 
 ## Pipeline 1: Client Performance Reports
 
-Product-level reports: SP and SD advertised product, business report, orders, FBA inventory and inventory health.
+Product-level reports. **Weekly:** SP and SD advertised product, business report, FBA inventory, inventory health. **Daily:** the same, but orders instead of the business report.
 
 ### Daily
 
@@ -20,7 +20,6 @@ Product-level reports: SP and SD advertised product, business report, orders, FB
 | 09:15 | FBA inventory | SP-API | CSV per account |
 | 09:15 | Orders | SP-API | CSV per account |
 | 09:25 | Inventory health | SP-API | CSV per account |
-| — | Business report (sales & traffic) | SP-API | CSV per account |
 | 11:10 | Collate | all of the above | `<account>_daily_report.xlsx` |
 | 11:30 | Email | report + recipient sheet | one email per client |
 | 11:35 | Image | report | PNG posted to the client's WhatsApp group |
@@ -30,9 +29,9 @@ Product-level reports: SP and SD advertised product, business report, orders, FB
 | Step | What happens |
 |---|---|
 | Fetch | Last 7 days of SP and SD advertised-product reports per account (parallel, 15 workers) |
-| Fetch | Business report (sales & traffic) and orders report for the same 7 days |
+| Fetch | Business report (sales & traffic) for the same 7 days |
 | Fetch | FBA inventory and inventory health, with retry rounds (5 × 30 min) |
-| Collate | SP + SD + business report + orders + FBA + inventory health merged by ASIN |
+| Collate | SP + SD + business report + FBA + inventory health merged by ASIN |
 | Write | Append to the client's workbook; replace the week if it already exists |
 | Render | Category table → PNG, sorted by ad spend, TOTAL row on top |
 | Deliver | Email with workbook · images to client WhatsApp group and internal team chat |
