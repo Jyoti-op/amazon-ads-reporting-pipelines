@@ -200,7 +200,7 @@ Built under real deadlines, these pipelines are script-based. I'm rebuilding the
 
 ## Related work
 
-- **[amazon-ads-ai-agent](https://github.com/Jyoti-op/amazon-ads-ai-agent)**: an AI agent platform (MCP server, 67 tools) that lets analysts query and manage Amazon Ads in plain English, on top of an S3 data lake fed by companion pipelines.
+- **[amazon-ads-ai-agent-platform](https://github.com/Jyoti-op/amazon-ads-ai-agent-platform)**: an AI agent platform (MCP server, 67 tools) that lets analysts query and manage Amazon Ads in plain English, on top of an S3 data lake fed by companion pipelines.
 - **[amazon-ads-elt-platform](https://github.com/Jyoti-op/amazon-ads-elt-platform)**: modern ELT rebuild of these reports with dbt, Airflow and Snowflake / DuckDB.
 
 ---
