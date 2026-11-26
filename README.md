@@ -1,4 +1,4 @@
-# Amazon Ads Reporting Pipelines: Daily, Weekly & MIS
+# Amazon Ads Reporting Pipelines: Client Reports & MIS
 
 **Automated performance reporting for 100+ Amazon seller accounts across 8 marketplaces**: data pulled from the Amazon Advertising API and Selling Partner API every day, combined into client-ready reports, and delivered by email, Google Drive and WhatsApp with no manual work.
 
@@ -11,96 +11,125 @@
 | | |
 |---|---|
 | **Scale** | 100+ seller accounts · 8 marketplaces (US, CA, MX, UK, AE, SA, IN, AU) |
-| **Pipelines** | 3 reporting pipelines: daily client pack, weekly product report, daily MIS |
+| **Pipelines** | 2 separate pipelines: **Client Performance Reports** (daily + weekly) and **MIS management report** (daily) |
 | **Jobs** | ~20 scheduled jobs running unattended on a Linux server |
-| **Sources** | Amazon Ads API v3 (SP, SB, SD) · Selling Partner API (orders, sales & traffic, FBA, inventory health) |
-| **Outputs** | Per-client Excel reports, rendered report images, management workbook |
+| **Sources** | Amazon Ads API v3 (SP, SB, SD) · Selling Partner API (orders, business report, FBA inventory, inventory health) |
+| **Outputs** | Per-client Excel reports and report images · monthly management workbook |
 | **Delivery** | Email (SMTP) · Google Drive · WhatsApp groups |
 | **Stack** | Python, pandas, numpy, requests, concurrent.futures, Google Drive / Sheets API, Pillow, cron |
 
 ---
 
-## Architecture
+## Two different pipelines
 
-```mermaid
-flowchart LR
-    subgraph SRC["Amazon"]
-        ADS["Ads API v3<br/>SP · SB · SD reports"]
-        SPAPI["Selling Partner API<br/>orders · sales & traffic<br/>FBA · inventory health"]
-    end
+They share credentials and account sheets, but they answer different questions, use **different Amazon reports** and serve different audiences, so they run as separate pipelines.
 
-    subgraph CTRL["Control plane (Google Sheets)"]
-        ACC["Account list<br/>profile · marketplace · token ref"]
-        REC["Recipients<br/>emails · WhatsApp groups"]
-        MAP["Name mapping<br/>account → vendor"]
-    end
+| | **Client Performance Reports** | **MIS Management Report** |
+|---|---|---|
+| **Question it answers** | How is each product (ASIN) and category performing for this client? | How much did each vendor spend and sell today, across all marketplaces? |
+| **Audience** | Clients + account managers | Management |
+| **Cadence** | Daily (yesterday) and weekly (last 7 days) | Daily (D-2) |
+| **Grain** | Client · ASIN · day / week, rolled up to category | Vendor · marketplace · day |
+| **Output** | Per-client Excel (ASIN · Latest · Category) + report images | One month-wide MIS workbook for all vendors |
+| **Delivery** | Email + WhatsApp group per client | Shared management workbook |
 
-    subgraph JOBS["Scheduled Python jobs (cron)"]
-        F["Fetchers<br/>parallel, rate-limited"]
-        C["Collation<br/>merge 5 reports by ASIN"]
-        M["Metrics<br/>ACOS · TACOS · CTR · CPC · CVR"]
-    end
+### Which Amazon reports each one uses
 
-    subgraph OUT["Delivery"]
-        X["Excel reports<br/>ASIN · Latest · Category"]
-        I["Rendered report images"]
-        E["Email to clients"]
-        W["WhatsApp groups"]
-        MIS["Monthly MIS workbook"]
-    end
+| Amazon report | API | Client Performance Reports | MIS |
+|---|---|:---:|:---:|
+| Sponsored Products **advertised product** report | Ads API | ✅ | |
+| Sponsored Display **advertised product** report | Ads API | ✅ | |
+| **Business report** (sales & traffic by ASIN) | SP-API | ✅ | |
+| **Orders** report | SP-API | ✅ | ✅ |
+| **FBA inventory** report | SP-API | ✅ | |
+| **Inventory health** report | SP-API | ✅ | |
+| Sponsored Products **campaign** report | Ads API | | ✅ |
+| Sponsored Brands **campaign** report | Ads API | | ✅ |
+| Sponsored Display **campaign** report | Ads API | | ✅ |
 
-    ACC --> F
-    ADS --> F
-    SPAPI --> F
-    F -->|"CSV per account<br/>(Drive)"| C --> M
-    MAP --> C
-    M --> X --> E
-    X --> I --> W
-    M --> MIS
-    REC --> E & W
-```
+In short: the client reports are **product-level** (advertised product, business, orders and inventory reports); the MIS is **campaign-level** (SP, SB and SD campaign reports plus orders).
 
-Google Sheets act as the **control plane**: adding a client, changing recipients or renaming a vendor is a sheet edit, never a code change.
+Google Sheets act as the **control plane** for both: adding a client, changing recipients or renaming a vendor is a sheet edit, never a code change.
 
 ---
 
-## The three pipelines
+## Pipeline 1: Client Performance Reports (daily + weekly)
 
-### 1. Daily client pack
+The same report logic runs on two cadences, so daily and weekly numbers always use the same definitions.
 
-Every morning, each client gets yesterday's performance as an Excel report by email and as an image in their WhatsApp group.
+```mermaid
+flowchart LR
+    subgraph SRC["Amazon reports (product level)"]
+        SP["SP advertised product"]
+        SD["SD advertised product"]
+        BR["Business report"]
+        OR["Orders"]
+        FBA["FBA inventory"]
+        IH["Inventory health"]
+    end
+    F["Fetchers<br/>parallel · rate-limited · retry rounds"]
+    C["Collate by ASIN<br/>+ category mapping"]
+    M["Metrics<br/>ACOS · TACOS · CTR · CPC · CVR · inventory age"]
+    X["Client workbook<br/>ASIN · Latest · Category"]
+    I["Report images"]
+    E["Email to client"]
+    W["Client WhatsApp group"]
+
+    SP & SD & BR & OR & FBA & IH --> F --> C --> M --> X
+    X --> E
+    X --> I --> W
+```
+
+**Daily** (yesterday, every morning):
 
 ```
 06:00  sync account sheets
-08:00  Sponsored Display report        ─┐
-08:21  Sponsored Products report        │
-09:15  FBA inventory report             ├─▶ Drive "Daily Data" folder
-09:15  orders report                    │
-09:25  inventory health report          │
-       business report (sales/traffic) ─┘
-11:10  collate everything → <account>_daily_report.xlsx
+08:00  Sponsored Display advertised product report   ─┐
+08:21  Sponsored Products advertised product report   │
+09:15  FBA inventory report                           ├─▶ Drive "Daily Data" folder
+09:15  orders report                                  │
+09:25  inventory health report                        │
+       business report (sales & traffic)             ─┘
+11:10  collate → <account>_daily_report.xlsx
 11:30  email each client its report
 11:35  render summary image → post to the client's WhatsApp group
 ```
 
-### 2. Weekly product report
+**Weekly** (last 7 days, every week):
 
-Every week, the last 7 days of advertised-product performance at ASIN/SKU level, combined with sales, traffic and inventory, appended to each client's running workbook.
-
-- Sponsored Products + Sponsored Display + business report + FBA inventory + inventory health, merged into **one row per ASIN**
+- Same six reports for the 7-day window, merged into **one row per ASIN**
 - Three sheets per client: **ASIN** (full history), **Latest** (this week), **Category** (rolled up by product category)
 - **Week-aware updates:** re-running a week replaces it instead of adding a duplicate
-- Category tables rendered as images, sorted by ad spend, with a TOTAL row, and sent to client WhatsApp groups and internal team chats
+- Category tables rendered as images, sorted by ad spend, with a TOTAL row, sent to client WhatsApp groups and internal team chats
 
-### 3. Daily MIS (management information) report
+---
 
-A management view across all vendors and currencies, written into a month-wide workbook.
+## Pipeline 2: MIS management report (daily)
+
+A campaign-level view of every vendor and currency, written into one month-wide workbook.
+
+```mermaid
+flowchart LR
+    subgraph SRC["Amazon reports (campaign level)"]
+        SPC["SP campaign"]
+        SBC["SB campaign"]
+        SDC["SD campaign"]
+        ORD["Orders"]
+    end
+    CMB["Merge SP + SB + SD<br/>per account (all 3 required)"]
+    REN["Map account → vendor<br/>flag missing accounts"]
+    J["Join campaigns + orders<br/>per vendor · currency"]
+    WB["MIS workbook<br/>10 metrics · vendor × day"]
+
+    SPC & SBC & SDC --> CMB --> REN --> J --> WB
+    ORD --> REN
+```
 
 ```
 02:00–03:00  SP / SB / SD campaign reports (D-2, so Amazon data has settled)
 08:30        all-orders report (SP-API)
 08:40        merge SP + SB + SD per account
-09:30        map raw account names → vendor names, flag missing accounts by email
+09:30        map raw account names → vendor names, email the team a list of missing accounts
 09:50        join campaigns + orders per vendor
 10:05        write 10 metrics into the month's workbook at the right vendor/day row
 ```

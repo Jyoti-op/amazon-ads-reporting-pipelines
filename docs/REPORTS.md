@@ -6,7 +6,11 @@ All times UTC. All figures below are **illustrative examples**, not client data.
 
 ---
 
-## Daily client pack
+## Pipeline 1: Client Performance Reports
+
+Product-level reports: SP and SD advertised product, business report, orders, FBA inventory and inventory health.
+
+### Daily
 
 | Time | Job | Source | Output |
 |---|---|---|---|
@@ -21,18 +25,19 @@ All times UTC. All figures below are **illustrative examples**, not client data.
 | 11:30 | Email | report + recipient sheet | one email per client |
 | 11:35 | Image | report | PNG posted to the client's WhatsApp group |
 
-## Weekly product report
+### Weekly
 
 | Step | What happens |
 |---|---|
 | Fetch | Last 7 days of SP and SD advertised-product reports per account (parallel, 15 workers) |
-| Fetch | FBA inventory with retry rounds (5 × 30 min) |
-| Collate | SP + SD + business report + FBA + inventory health merged by ASIN |
+| Fetch | Business report (sales & traffic) and orders report for the same 7 days |
+| Fetch | FBA inventory and inventory health, with retry rounds (5 × 30 min) |
+| Collate | SP + SD + business report + orders + FBA + inventory health merged by ASIN |
 | Write | Append to the client's workbook; replace the week if it already exists |
 | Render | Category table → PNG, sorted by ad spend, TOTAL row on top |
 | Deliver | Email with workbook · images to client WhatsApp group and internal team chat |
 
-### Weekly workbook layout
+#### Weekly workbook layout
 
 **Sheet `ASIN`** (one row per ASIN per week, full history):
 
@@ -50,7 +55,11 @@ All times UTC. All figures below are **illustrative examples**, not client data.
 | Kitchen | 96,100 | 1,240 | 820.10 | 3,860.00 | 11,200.00 | 21.2 | 7.3 | 1.29 | 0.66 |
 | Home Decor | 86,300 | 1,070 | 720.70 | 3,060.00 | 10,100.00 | 23.6 | 7.1 | 1.24 | 0.67 |
 
-## Daily MIS
+## Pipeline 2: MIS management report
+
+Campaign-level reports: SP, SB and SD campaign reports, plus orders.
+
+### Daily
 
 | Time | Job | Output |
 |---|---|---|
