@@ -1,6 +1,6 @@
 # Amazon Ads Reporting Pipelines: Client Reports & MIS
 
-**Automated performance reporting for 100+ Amazon seller accounts across 8 marketplaces**: data pulled from the Amazon Advertising API and Selling Partner API every day, combined into client-ready reports, and delivered by email, Google Drive and WhatsApp with no manual work.
+**Automated performance reporting for 50+ Amazon sellers across 5-6 marketplaces**: data pulled from the Amazon Advertising API and Selling Partner API every day, combined into client-ready reports, and delivered by email, Google Drive and WhatsApp with no manual work.
 
 > **Showcase repository.** I designed, built and operated these pipelines as a data engineer at an Amazon ads agency. The source code belongs to my employer, so this repository contains documentation only: no code, credentials, client names or client data. Walkthroughs available on request.
 
@@ -10,7 +10,7 @@
 
 | | |
 |---|---|
-| **Scale** | 100+ seller accounts · 8 marketplaces (US, CA, MX, UK, AE, SA, IN, AU) |
+| **Scale** | 50+ sellers · 5-6 marketplaces (US, IN, UK, DE, MX, AE) |
 | **Pipelines** | 2 separate pipelines: **Client Performance Reports** (daily + weekly) and **MIS management report** (daily) |
 | **Jobs** | ~20 scheduled jobs running unattended on a Linux server |
 | **Sources** | Amazon Ads API v3 (SP, SB, SD) · Selling Partner API (orders, business report, FBA inventory, inventory health) |
@@ -165,7 +165,7 @@ Every ratio uses safe division (zero when the denominator is zero), and category
 | **Amazon reports are asynchronous** | Request → poll status → download when ready, for every account and report type |
 | **Rate limits (HTTP 425 / 429)** | Exponential backoff with retries; requests staggered across accounts |
 | **Access tokens expire after ~60 min** | Tokens refreshed automatically at 45 minutes during long polling loops |
-| **100+ accounts, slow reports** | Thread pools (up to 15 parallel accounts) instead of a sequential loop |
+| **50+ sellers, slow reports** | Thread pools (up to 15 parallel accounts) instead of a sequential loop |
 | **SP-API reports fail intermittently** | Retry rounds: failed sellers retried up to 5 times, 30 minutes apart; config errors skipped, not retried |
 | **Large reports arrive compressed** | Bytes checked for gzip and decompressed before parsing; reading them as text silently corrupted only the biggest accounts |
 | **Accounts differ** | Required reports per account (some have no FBA or no Display ads) and per-seller stock rules kept as configuration |
@@ -178,7 +178,7 @@ Every ratio uses safe division (zero when the denominator is zero), and category
 
 ## Impact
 
-- Daily and weekly reporting for 100+ accounts runs **unattended**; what used to be manual downloads and spreadsheet work across many seller accounts now arrives in clients' inboxes and WhatsApp groups automatically.
+- Daily and weekly reporting for 50+ sellers runs **unattended**; what used to be manual downloads and spreadsheet work across many seller accounts now arrives in clients' inboxes and WhatsApp groups automatically.
 - Clients get **consistent metric definitions** across daily, weekly and management reports.
 - Onboarding a new client is a **spreadsheet edit**, not a code change.
 - The same data foundation later fed an S3 data lake and an AI ads agent (see below).
